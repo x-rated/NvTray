@@ -30,10 +30,16 @@ static wstring userSid() {
 // Bezi uz jako spravce: prida uzivatele do "Performance Log Users" (S-1-5-32-559),
 // od pristiho prihlaseni pak mereni FPS spravce nepotrebuje.
 static void addToPerfGroup(const wstring& sid) {
-    wchar_t dir[MAX_PATH]; GetSystemDirectoryW(dir, MAX_PATH);
-    wstring cmd = L"\"" + wstring(dir) + L"\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -Command \"Add-LocalGroupMember -SID S-1-5-32-559 -Member '" + sid + L"'\"";
-    STARTUPINFOW si = { sizeof(si) }; PROCESS_INFORMATION pi = {};
-    if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    PSID user = nullptr, group = nullptr;
+    wchar_t name[256], domain[256]; DWORD nameLen = 256, domainLen = 256; SID_NAME_USE use;
+    // jmeno skupiny se lisi podle jazyka Windows, proto se hleda podle SID
+    if (ConvertStringSidToSidW(sid.c_str(), &user) && ConvertStringSidToSidW(L"S-1-5-32-559", &group)
+        && LookupAccountSidW(nullptr, group, name, &nameLen, domain, &domainLen, &use)) {
+        LOCALGROUP_MEMBERS_INFO_0 member = { user };
+        NetLocalGroupAddMembers(nullptr, name, 0, (LPBYTE)&member, 1);
+    }
+    if (user) LocalFree(user);
+    if (group) LocalFree(group);
 }
 
 // Znacka "stazeno z internetu" na exe, kvuli ktere se Windows pred spustenim pta.

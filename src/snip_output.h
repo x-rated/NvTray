@@ -35,37 +35,18 @@ static void snipCopy(const RECT& r, const std::vector<POINT>* poly = nullptr) {
     clipboardPut(CF_DIB, mem);
 }
 
-// Prevod na text umi Windows (Windows.Media.Ocr); volame ho pres vestaveny PowerShell, ktery vysledek da do schranky.
-static const wchar_t* OCR_SCRIPT =
-    L"$ErrorActionPreference='Stop';try{"
-    L"Add-Type -AssemblyName System.Runtime.WindowsRuntime;"
-    L"$null=[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime];"
-    L"$null=[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime];"
-    L"$null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime];"
-    L"$m=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0];"
-    L"function A($o,$t){$k=$m.MakeGenericMethod($t).Invoke($null,@($o));$null=$k.Wait(-1);$k.Result};"
-    L"$f=A ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:NVTRAY_OCR)) ([Windows.Storage.StorageFile]);"
-    L"$s=A ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream]);"
-    L"$d=A ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder]);"
-    L"$b=A ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]);"
-    L"$e=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages();if(-not $e){exit 3};"
-    L"$r=A ($e.RecognizeAsync($b)) ([Windows.Media.Ocr.OcrResult]);$s.Dispose();"
-    L"$x=($r.Lines|%{$_.Text}) -join [Environment]::NewLine;if(-not $x){exit 2};"
-    L"Set-Clipboard -Value $x;exit 0}catch{exit 1}";
-
-static void ocrRun(wstring file) {
-    static std::mutex one; // promenna prostredi a soubor jsou spolecne
-    std::lock_guard<std::mutex> l(one);
-    SetEnvironmentVariableW(L"NVTRAY_OCR", file.c_str());
-    wstring exe = systemExe(L"WindowsPowerShell\\v1.0\\powershell.exe");
-    wstring cmd = L"\"" + exe + L"\" -NoProfile -NonInteractive -Command \"" + OCR_SCRIPT + L"\"";
-    STARTUPINFOW si = { sizeof(si) }; PROCESS_INFORMATION pi = {};
-    DWORD code = 1;
-    if (CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-        WaitForSingleObject(pi.hProcess, 30000); GetExitCodeProcess(pi.hProcess, &code);
-        CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-    }
-    DeleteFileW(file.c_str());
+static bool clipboardText(const wstring& text) {
+    size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (!mem) return false;
+    memcpy(GlobalLock(mem), text.c_str(), bytes);
+    GlobalUnlock(mem);
+    return clipboardPut(CF_UNICODETEXT, mem);
+}
+static void ocrRun(std::vector<BYTE> pixels, int w, int h) {
+    wstring text;
+    int code = ocr::recognize(pixels, w, h, text);
+    if (code == ocr::OK && !clipboardText(text)) code = ocr::FAILED_;
     PostMessageW(g_wnd, WM_OCR, code, 0);
 }
 
@@ -74,28 +55,19 @@ static void snipText(const RECT& r) {
     if (w < 1 || h < 1) return;
     int k = w * 2 <= 2600 && h * 2 <= 2600 ? 2 : 1; // male pismo se po zvetseni cte lip
     BITMAPINFO bi = {};
-    bi.bmiHeader = { sizeof(BITMAPINFOHEADER), w * k, h * k, 1, 32, BI_RGB };
+    bi.bmiHeader = { sizeof(BITMAPINFOHEADER), w * k, -h * k, 1, 32, BI_RGB };
     void* bits = nullptr;
     HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
     HBITMAP bmp = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
     ReleaseDC(nullptr, screen);
-    wchar_t temp[MAX_PATH]; GetTempPathW(MAX_PATH, temp);
-    wstring file = wstring(temp) + L"NvTrayOcr.bmp";
     if (bmp) {
         HGDIOBJ old = SelectObject(dc, bmp);
         SetStretchBltMode(dc, HALFTONE); SetBrushOrgEx(dc, 0, 0, nullptr);
         StretchBlt(dc, 0, 0, w * k, h * k, g_snip.image, r.left, r.top, w, h, SRCCOPY);
         GdiFlush();
-        DWORD size = (DWORD)w * k * h * k * 4, n;
-        BITMAPFILEHEADER fh = { 0x4D42, (DWORD)(sizeof(fh) + sizeof(BITMAPINFOHEADER)) + size, 0, 0, sizeof(fh) + sizeof(BITMAPINFOHEADER) };
-        HANDLE f = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, nullptr);
-        if (f != INVALID_HANDLE_VALUE) {
-            WriteFile(f, &fh, sizeof(fh), &n, nullptr);
-            WriteFile(f, &bi.bmiHeader, sizeof(BITMAPINFOHEADER), &n, nullptr);
-            WriteFile(f, bits, size, &n, nullptr);
-            CloseHandle(f);
-            std::thread(ocrRun, file).detach();
-        }
+        std::vector<BYTE> pixels((BYTE*)bits, (BYTE*)bits + (size_t)w * k * h * k * 4);
+        for (size_t i = 3; i < pixels.size(); i += 4) pixels[i] = 255; // GDI nechava pruhlednost nulovou
+        std::thread(ocrRun, std::move(pixels), w * k, h * k).detach();
         SelectObject(dc, old); DeleteObject(bmp);
     }
     DeleteDC(dc);

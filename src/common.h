@@ -17,6 +17,8 @@
 #include <winioctl.h>
 #include <objbase.h>  // s WIN32_LEAN_AND_MEAN je nutne uvest zvlast
 #include <wincrypt.h>
+#include <lmcons.h>
+#include <lmaccess.h>
 #include <algorithm>
 #include <math.h>
 #include <atomic>

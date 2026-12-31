@@ -31,3 +31,7 @@ Locally you need the [NVAPI](https://github.com/NVIDIA/nvapi) headers in `nvapi/
 - MinGW-w64: `sh build.sh`
 
 See [README.txt](README.txt) (Czech) for usage and ini options, and [THIRD-PARTY.md](THIRD-PARTY.md) for third-party components.
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md).

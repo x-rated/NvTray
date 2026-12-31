@@ -36,6 +36,7 @@ static void manualResult(const wstring& title, const wstring& text, const wstrin
 #include "notify.h"     // schranka a oznameni o ulozeni
 #include "shot.h"       // screenshot do AVIF
 #include "dialog.h"     // zpravy a potvrzeni (tmavy rezim)
+#include "ocr.h"        // text z obrazku
 #include "snip.h"       // vyrez na PrtScr
 #include "about.h"      // okno O aplikaci
 #include "ffupdate.h"   // verze a stazeni ffmpeg
