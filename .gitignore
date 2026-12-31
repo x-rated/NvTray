@@ -1,0 +1,9 @@
+*.exe
+*.res
+*.res.o
+*.obj
+*.pdb
+*.zip
+nvapi/
+NvTray.ini
+ffmpeg.log
