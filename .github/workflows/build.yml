@@ -1,0 +1,56 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, vcvars: x64 }
+          - { arch: arm64, vcvars: x64_arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: NVAPI headers
+        run: |
+          git init nvapi
+          git -C nvapi fetch --depth 1 https://github.com/NVIDIA/nvapi 51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e
+          git -C nvapi checkout FETCH_HEAD
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vcvars }} || exit /b 1
+          call build.cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NvTray-${{ matrix.arch }}
+          path: |
+            NvTray.exe
+            README.txt
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in x64 arm64; do (cd NvTray-$a && zip -q ../NvTray-${GITHUB_REF_NAME#v}-$a.zip NvTray.exe README.txt); done
+          gh release create "$GITHUB_REF_NAME" NvTray-*.zip --repo "$GITHUB_REPOSITORY" --draft \
+            --title "NvTray ${GITHUB_REF_NAME#v}" --notes "The ARM64 build is experimental and untested."
