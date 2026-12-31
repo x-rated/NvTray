@@ -47,10 +47,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-      - name: Draft release
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for a in x64 arm64; do (cd NvTray-$a && zip -q ../NvTray-${GITHUB_REF_NAME#v}-$a.zip NvTray.exe README.txt); done
-          gh release create "$GITHUB_REF_NAME" NvTray-*.zip --repo "$GITHUB_REPOSITORY" --draft \
-            --title "NvTray ${GITHUB_REF_NAME#v}" --notes "The ARM64 build is experimental and untested."
+          # release vytvoreny rucne na webu: jen prilozit zipy, jinak zalozit koncept
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" NvTray-*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" NvTray-*.zip --repo "$GITHUB_REPOSITORY" --draft \
+              --title "NvTray ${GITHUB_REF_NAME#v}" --notes "The ARM64 build is experimental and untested."
+          fi
