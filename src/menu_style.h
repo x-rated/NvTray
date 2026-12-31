@@ -80,7 +80,7 @@ static wchar_t menuIcon(const wstring& t) {
         { T(L"Add application…"), 0xE710 }, 
         { T(L"Stop recording"), 0xE71A }, { T(L"Instant replay"), 0xE81C },
         { T(L"Statistics"), 0xE9D9 }, { L"FPS", 8 }, { L"GPU", 9 }, { L"CPU", 10 }, /* 8-10 = stejne kresby jako v overlayi */ { T(L"Screenshots and recording"), 0xE7C8 }, { T(L"Settings"), 0xE713 }, { T(L"Exit"), 0xE7E8 }, { T(L"About"), 0xE946 },
-        { T(L"Start with Windows"), 0xE7B5 }, { T(L"Monitor colors"), 0xE790 },
+        { T(L"Start with Windows"), 0xE7B5 }, { T(L"Monitor colors"), 0xE790 }, { T(L"Maximum GPU limits"), 0xEC4A }, { T(L"Automatic OC"), 0xE945 },
         { T(L"Check for updates"), 0xE895 }, { T(L"Recorded sound"), 0xE767 }, { T(L"All system sound"), 0xE767 }, { T(L"Game only"), 0xE7FC }, { T(L"Overlay in screenshots and videos"), 0xE7B3 },
         { T(L"Off"), 0xE711 }, { L"1 min", 0xE823 }, { L"5 min", 0xE823 }, { L"10 min", 0xE823 },
         { T(L"Top left"), 1 }, { T(L"Top center"), 2 }, { T(L"Top right"), 3 },

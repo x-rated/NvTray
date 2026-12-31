@@ -4,6 +4,8 @@
 #include "nvapi_drs.h"
 #include "settings.h"
 #include "ffpath.h"     // kde je ffmpeg
+#include "gpulimits.h"  // limity grafiky na maximum
+#include "ocscan.h"     // automaticky OC (bezi v pomocnikovi)
 #include "keys.h"       // klavesove zkratky z ini
 #include "mix.h"        // michani mikrofonu
 #include "rec_io.h"
@@ -46,6 +48,8 @@ static const wchar_t* POS_NAMES[6] = { L"Top left", L"Top center", L"Top right",
 static HANDLE g_mutex;
 
 #include "setup.h"
+#include "gpumax.h"
+#include "ocui.h"
 #include "tray_menu.h"
 
 // nacte zkratky z ini a zaregistruje je; pri opakovanem volani jen kdyz se opravdu zmenily
@@ -173,8 +177,14 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         }
         delete d; return 0;
     }
+    case WM_POWERBROADCAST:  // po uspani a po zmene ovladace se limity vraci na vychozi
+    case WM_DISPLAYCHANGE:
+        if (msg == WM_DISPLAYCHANGE || wp == PBT_APMRESUMEAUTOMATIC) SetTimer(w, TIMER_GPU, 5000, nullptr);
+        break;
     case WM_TIMER:
-        if (wp == TIMER_DRV) { checkDriver(false); checkUpdate(false); checkFfmpeg(false); }
+        if (wp == TIMER_GPU) { KillTimer(w, TIMER_GPU); if (gpuMaxOn()) gpuMaxApply(true, false); }
+        else if (wp == TIMER_OC) ocTick();
+        else if (wp == TIMER_DRV) { checkDriver(false); checkUpdate(false); checkFfmpeg(false); }
         else if (wp == TIMER_LIVE) {
             if (!busy) iniReload(busy);
             liveApply();
@@ -236,6 +246,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR args, int) {
     ffCleanup(); // zbytky po preruseném stahovani
     keysShareOpen();
     keysApply();
+    if (ini(L"gpu", L"maxlimits", L"").empty()) iniSet(L"gpu", L"maxlimits", L"1"); // at je v ini videt
+    if (gpuMaxOn()) gpuMaxApply(true, false); // vypnuto = na limity se nesaha
     SetTimer(g_wnd, TIMER_DRV, 6 * 60 * 60 * 1000, nullptr);
     SetTimer(g_wnd, TIMER_LIVE, 3000, nullptr);
 

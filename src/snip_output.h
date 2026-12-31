@@ -35,6 +35,26 @@ static void snipCopy(const RECT& r, const std::vector<POINT>* poly = nullptr) {
     clipboardPut(CF_DIB, mem);
 }
 
+// snimek okna s pruhlednosti: PNG, a pro programy bez pruhlednosti obrazek s bilymi rohy
+static bool snipCopyWindow(HWND hwnd) {
+    Snip& s = g_snip;
+    HWND root = hwnd;
+    for (auto& w : s.shapes) if (w.hwnd == hwnd) root = w.root;
+    std::vector<const shape::Window*> members;
+    bool known = false;
+    for (auto& w : s.shapes)
+        if (w.root == root) {
+            members.push_back(&w);
+            if (w.hwnd == root) known = shape::usable(w);
+        }
+    if (!known) return false; // tvar hlavniho okna nemame nebo je divny: obycejny vyrez
+    RECT r;
+    std::vector<DWORD> px = shape::compose(members, s.pixels, s.w, s.h, dp(12), r);
+    if (px.empty()) return false;
+    clipboardAlpha(px.data(), r.right - r.left, r.bottom - r.top);
+    return true;
+}
+
 static bool clipboardText(const wstring& text) {
     size_t bytes = (text.size() + 1) * sizeof(wchar_t);
     HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes);

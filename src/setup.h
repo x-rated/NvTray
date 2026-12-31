@@ -54,8 +54,8 @@ static void askSetup(bool needFps, bool needHelper) {
     wstring text = T(L"NvTray can set up the following once:\n");
     if (marked) text += T(L"\n•  unblocking NvTray.exe so Windows stops asking on start (the file is marked as downloaded from the internet)");
     if (needFps) text += T(L"\n•  FPS measurement (adds your account to the 'Performance Log Users' group)");
-    if (needHelper) text += tempPossible() ? T(L"\n•  a helper for shortcuts in administrator windows and for CPU temperature (C:\\ProgramData\\NvTray and a scheduled task)")
-                                          : T(L"\n•  a helper for shortcuts in administrator windows (C:\\ProgramData\\NvTray and a scheduled task)");
+    if (needHelper) text += tempPossible() ? T(L"\n•  a helper for shortcuts in administrator windows, GPU limits and for CPU temperature (C:\\ProgramData\\NvTray and a scheduled task)")
+                                          : T(L"\n•  a helper for shortcuts in administrator windows, GPU limits (C:\\ProgramData\\NvTray and a scheduled task)");
     if (admin) text += T(L"\n\nWindows will ask for administrator confirmation.");
     text += T(L"\n\nContinue?");
     if (dialogShow(T(L"Set up NvTray"), text.c_str(), true) != IDYES) {

@@ -144,6 +144,8 @@ static void showMenu() {
     }
     AppendMenuW(settings, MF_STRING | (autostartOn() ? MF_CHECKED : 0), CMD_AUTOSTART, T(L"Start with Windows"));
     AppendMenuW(settings, MF_POPUP, (UINT_PTR)colors, T(L"Monitor colors"));
+    AppendMenuW(settings, MF_STRING | (gpuMaxOn() ? MF_CHECKED : 0), CMD_GPUMAX, T(L"Maximum GPU limits"));
+    AppendMenuW(settings, MF_STRING | (ocOn() ? MF_CHECKED : 0), CMD_OC, T(L"Automatic OC"));
     AppendMenuW(settings, MF_STRING, CMD_UPDATE, T(L"Check for updates"));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)settings, T(L"Settings"));
     AppendMenuW(m, MF_STRING, CMD_ABOUT, T(L"About"));
@@ -165,6 +167,8 @@ static void showMenu() {
     else if (cmd == CMD_RPOFF) { if (g_replay) replayOff(); }
     else if (cmd == CMD_RPSAVE) replaySave();
     else if (cmd == CMD_AUTOSTART) setAutostart(!autostartOn());
+    else if (cmd == CMD_OC) ocStart();
+    else if (cmd == CMD_GPUMAX) { bool on = !gpuMaxOn(); iniSet(L"gpu", L"maxlimits", on ? L"1" : L"0"); gpuMaxApply(on, true); }
     else if (cmd >= CMD_RPLEN && cmd < CMD_RPLEN + 3) {
         const int v[] = { 1, 5, 10 };
         bool same = g_replay && replayMinutes() == v[cmd - CMD_RPLEN];

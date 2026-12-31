@@ -7,6 +7,7 @@ static bool snipInMenu(int id) { return (id >= SN_RECT && id <= SN_TEXT) || id >
 static const int SN_DELAYS[] = { 3, 5, 10 };
 static void snipCountdown(int seconds);
 struct SnipWin { RECT r; HWND hwnd; };
+#include "winshape.h"
 
 static struct Snip {
     HWND wnd;
@@ -24,6 +25,7 @@ static struct Snip {
     HFONT font, icons, small;
     std::vector<POINT> path;          // volny tvar
     std::vector<SnipWin> windows;     // viditelna okna shora dolu (souradnice obrazu)
+    std::vector<shape::Window> shapes; // jejich tvary s pruhlednosti, shora dolu
 } g_snip;
 
 static BOOL CALLBACK snipCollect(HWND w, LPARAM) {
@@ -35,6 +37,41 @@ static BOOL CALLBACK snipCollect(HWND w, LPARAM) {
     RECT all = { 0, 0, g_snip.w, g_snip.h }, in;
     if (IntersectRect(&in, &r, &all)) g_snip.windows.push_back({ in, w });
     return TRUE;
+}
+
+// ke kteremu oknu patri nabidka / vyskakovaci okenko; jinak vraci okno samo
+static HWND snipRoot(HWND w) {
+    LONG style = GetWindowLongW(w, GWL_STYLE), ex = GetWindowLongW(w, GWL_EXSTYLE);
+    wchar_t cls[32] = L"";
+    GetClassNameW(w, cls, 32);
+    bool menu = !lstrcmpW(cls, L"#32768"), owned = GetWindow(w, GW_OWNER) != nullptr;
+    if (!menu && ((style & WS_CAPTION) == WS_CAPTION || !(style & WS_POPUP) || (!owned && !(ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE))))) return w;
+    if (owned) return GetAncestor(w, GA_ROOTOWNER);
+    DWORD thread = GetWindowThreadProcessId(w, nullptr);
+    for (auto& x : g_snip.windows)
+        if (x.hwnd != w && GetWindowThreadProcessId(x.hwnd, nullptr) == thread && (GetWindowLongW(x.hwnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) return x.hwnd;
+    return w;
+}
+// tvary vsech aspon zcasti viditelnych oken, hned pri zmrazeni (nez se zavrou nabidky)
+static void snipShapes() {
+    Snip& s = g_snip;
+    s.shapes.clear();
+    HRGN free = CreateRectRgn(0, 0, s.w, s.h);
+    for (auto& x : s.windows) {
+        if (s.shapes.size() >= 24) break;
+        wchar_t cls[32] = L"";
+        GetClassNameW(x.hwnd, cls, 32);
+        if (!lstrcmpW(cls, L"Progman") || !lstrcmpW(cls, L"WorkerW") || !RectInRegion(free, &x.r)) continue;
+        HRGN r = CreateRectRgnIndirect(&x.r);
+        CombineRgn(free, free, r, RGN_DIFF);
+        DeleteObject(r);
+        shape::Window w = { x.hwnd, snipRoot(x.hwnd), {}, {} };
+        if (DwmGetWindowAttribute(x.hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &w.r, sizeof(w.r)) != S_OK) continue;
+        OffsetRect(&w.r, -s.origin.x, -s.origin.y);
+        s.shapes.push_back(std::move(w));
+    }
+    DeleteObject(free);
+    shape::grab(s.shapes);
 }
 
 static const SnipWin* snipWindowAt(POINT p) {
@@ -111,7 +148,7 @@ static void snipRelease() {
             } else snipRecord(snipRegion(snipMonitor(s.down), s.down)); // plocha
             return;
         }
-        snipCopy(x ? x->r : snipMonitor(s.down));
+        if (!x || !snipCopyWindow(x->hwnd)) snipCopy(x ? x->r : snipMonitor(s.down));
         DestroyWindow(s.wnd);
         return;
     }
@@ -136,7 +173,7 @@ static void snipFree() {
     if (s.icons) DeleteObject(s.icons);
     if (s.small) DeleteObject(s.small);
     s.font = s.icons = s.small = nullptr;
-    s.windows.clear(); s.path.clear();
+    s.windows.clear(); s.path.clear(); std::vector<shape::Window>().swap(s.shapes);
 }
 
 static LRESULT CALLBACK snipProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
@@ -250,6 +287,7 @@ static void snipOpen(int area = SN_RECT) {
         s.pixels = (DWORD*)bits[0]; s.backPixels = (DWORD*)bits[2];
         for (size_t i = 0, n = (size_t)s.w * s.h; i < n; ++i) ((DWORD*)bits[1])[i] = (s.pixels[i] >> 1) & 0x7F7F7F;
         EnumWindows(snipCollect, 0); // jeste pred zobrazenim vyberoveho okna
+        snipShapes();
     }
     if (osd) ShowWindow(g_osd, SW_SHOWNOACTIVATE);
     if (rec) ShowWindow(g_recWnd, SW_SHOWNOACTIVATE);

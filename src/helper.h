@@ -1,5 +1,6 @@
 // Pomocnik se zvysenymi pravy: kopie NvTray.exe s parametrem --helper ve slozce zapisovatelne jen spravcem,
-// spoustena naplanovanou ulohou bez dotazu. Chyta zkratky (i nad okny spravce, viz keys.h) a cte teplotu CPU.
+// spoustena naplanovanou ulohou bez dotazu. Chyta zkratky (i nad okny spravce, viz keys.h), cte teplotu CPU
+// a nastavuje limity grafiky.
 // Bezi jen dokud bezi NvTray. Ve slozce je jen tenhle jeden soubor.
 static const wchar_t* HELPER_TASK = L"NvTrayHelper";
 static const wchar_t* HELPER_EXE = L"NvTrayHelper.exe";
@@ -96,6 +97,8 @@ static int helperMain() {
     HWND wnd = nullptr;
     DWORD gen = 0;
     ULONGLONG nextTemp = 0;
+    DWORD gpuGen = 0;
+    bool nvReady = nvInit();
     auto release = [] { for (int id = 1; id <= 5; ++id) UnregisterHotKey(nullptr, id); };
     for (int missing = 0; missing < 10;) {
         DWORD woke = MsgWaitForMultipleObjects(1, &event, FALSE, 1000, QS_ALLINPUT);
@@ -125,11 +128,18 @@ static int helperMain() {
                     }
                 s->ok = ok; s->done = gen;
             }
+            if (s->gpuGen && s->gpuGen != gpuGen) { // jen dve pevne akce: maxima / vychozi
+                gpuGen = s->gpuGen;
+                s->gpu = nvReady ? gpuLimitsSet(s->gpuWant != 0) : GpuLimits{ -1, -1, -1, true };
+                s->gpuDone = gpuGen;
+            }
             s->alive = GetTickCount64();
             UnmapViewOfFile(s);
         }
         if (map) CloseHandle(map);
+        oc::poll(nvReady);
         if (haveTemp && GetTickCount64() >= nextTemp) { nextTemp = GetTickCount64() + 950; temp.tick(); }
     }
+    oc::finish();
     return 0;
 }

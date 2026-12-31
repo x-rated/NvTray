@@ -162,7 +162,9 @@ static const wchar_t* ffProgressText() {
     s = g_ffPercent < 100 ? T(L"Downloading ffmpeg… ") + std::to_wstring(g_ffPercent) + L" %" : wstring(T(L"Checking the downloaded file…"));
     return s.c_str();
 }
+static bool ocBusy(); // behem automatickeho OC patri okno s prubehem jemu
 static void ffAskDownload() {
+    if (ocBusy()) return;
     if (g_ffBusy.exchange(true)) { if (g_progressWnd && IsWindow(g_progressWnd)) SetForegroundWindow(g_progressWnd); return; }
     wstring text = T(L"Download ffmpeg from gyan.dev (about 110 MB) and save it next to NvTray?");
     if (!g_ffVer.empty()) text += L"\n\nffmpeg " + g_ffVer;

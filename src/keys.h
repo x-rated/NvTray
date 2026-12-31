@@ -61,7 +61,8 @@ static wstring keyParen(const wstring& text, int hotkey) { return keyLabel(hotke
 // pomocnik se zvysenymi pravy (helper.h), registruje on a NvTray jen posila WM_HOTKEY. Domluva pres sdilenou pamet.
 static const wchar_t* KEYS_MAP = L"Local\\NvTrayKeys";
 static const wchar_t* KEYS_EVENT = L"Local\\NvTrayKeysEvent";
-struct KeyShare { HWND wnd; DWORD want, gen, done, ok; ULONGLONG alive; struct { UINT mods, vk; } key[5]; };
+struct KeyShare { HWND wnd; DWORD want, gen, done, ok; ULONGLONG alive; struct { UINT mods, vk; } key[5];
+    DWORD gpuWant, gpuGen, gpuDone; GpuLimits gpu; }; // limity grafiky (gpulimits.h)
 static KeyShare* g_share;
 static HANDLE g_shareEvent;
 static DWORD g_wanted;   // bity zkratek, ktere maji byt zaregistrovane

@@ -12,6 +12,61 @@ static bool clipboardPut(UINT format, HGLOBAL mem) {
     if (!ok) GlobalFree(mem);
     return ok;
 }
+// PNG z pixelu BGRA shora dolu (pres WIC)
+static HGLOBAL pngEncode(const DWORD* px, int w, int h) {
+    HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IWICImagingFactory* wic = nullptr; IStream* stream = nullptr; IWICBitmapEncoder* encoder = nullptr; IWICBitmapFrameEncode* frame = nullptr;
+    HGLOBAL mem = nullptr;
+    bool ok = false;
+    if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, (void**)&wic))
+        && SUCCEEDED(CreateStreamOnHGlobal(nullptr, FALSE, &stream))) {
+        WICPixelFormatGUID format = GUID_WICPixelFormat32bppBGRA;
+        ok = SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder))
+            && SUCCEEDED(encoder->Initialize(stream, WICBitmapEncoderNoCache))
+            && SUCCEEDED(encoder->CreateNewFrame(&frame, nullptr)) && SUCCEEDED(frame->Initialize(nullptr))
+            && SUCCEEDED(frame->SetSize(w, h)) && SUCCEEDED(frame->SetPixelFormat(&format))
+            && IsEqualGUID(format, GUID_WICPixelFormat32bppBGRA)
+            && SUCCEEDED(frame->WritePixels(h, w * 4, w * 4 * h, (BYTE*)px))
+            && SUCCEEDED(frame->Commit()) && SUCCEEDED(encoder->Commit());
+        GetHGlobalFromStream(stream, &mem);
+    }
+    if (frame) frame->Release();
+    if (encoder) encoder->Release();
+    if (stream) stream->Release();
+    if (wic) wic->Release();
+    if (SUCCEEDED(com)) CoUninitialize();
+    if (!ok && mem) { GlobalFree(mem); mem = nullptr; }
+    return mem;
+}
+// do schranky PNG s pruhlednosti a zaroven bitmapa na bilem pozadi
+static void clipboardAlpha(const DWORD* px, int w, int h) {
+    HGLOBAL dib = GlobalAlloc(GMEM_MOVEABLE, sizeof(BITMAPINFOHEADER) + (size_t)w * h * 4);
+    if (!dib) return;
+    BYTE* data = (BYTE*)GlobalLock(dib);
+    BITMAPINFOHEADER head = { sizeof(head), w, h, 1, 32, BI_RGB };
+    memcpy(data, &head, sizeof(head));
+    DWORD* out = (DWORD*)(data + sizeof(head));
+    for (int y = 0; y < h; ++y) // CF_DIB ma radky odspodu
+        for (int x = 0; x < w; ++x) {
+            DWORD p = px[(size_t)y * w + x], a = p >> 24, v = 0xFF000000;
+            for (int i = 0; i < 24; i += 8) v |= ((((p >> i) & 255) * a + 255 * (255 - a)) / 255) << i;
+            out[(size_t)(h - 1 - y) * w + x] = v;
+        }
+    GlobalUnlock(dib);
+    HGLOBAL png = pngEncode(px, w, h);
+    bool ok = false;
+    for (int i = 0; i < 10 && !ok; ++i) {
+        if (OpenClipboard(g_wnd)) {
+            EmptyClipboard();
+            if (png && SetClipboardData(RegisterClipboardFormatW(L"PNG"), png)) png = nullptr;
+            ok = SetClipboardData(CF_DIB, dib) != nullptr;
+            CloseClipboard();
+        }
+        if (!ok) Sleep(20);
+    }
+    if (png) GlobalFree(png);
+    if (!ok) GlobalFree(dib);
+}
 // obrazek z pixelu shora dolu (BGRX)
 static void clipboardImage(const BYTE* pixels, int w, int h) {
     HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, sizeof(BITMAPINFOHEADER) + (size_t)w * h * 4);

@@ -32,8 +32,17 @@ Co se ukazuje (FPS, GPU, CPU): menu -> Statistiky.
 Teplota a spotreba CPU: Intel nebo AMD Ryzen s nainstalovanym ovladacem PawnIO (https://pawnio.eu). Moduly IntelMSR a AMDFamily17
 (PawnIO.Modules, LGPL) jsou soucasti exe.
 
+Automaticky OC: menu -> Nastaveni -> Automaticky OC. Ovladac otestuje kartu (zhruba 10 minut) a pretaktuje grafiku
+i pameti, Zrusit test zastavi. Vysledek si drzi ovladac i po restartu, odskrtnutim se vrati puvodni stav. Po
+preinstalaci ovladace muze fajfka zustat, i kdyz pretaktovani uz neplati - pak odskrtni a spust test znovu.
+Pri 95 C po dobu 10 s se test ukonci.
+
+Limity grafiky: menu -> Nastaveni -> Maximalni limity grafiky (ve vychozim stavu zapnuto, [gpu] maxlimits=1). Nastavi prikon,
+teplotu a napeti na maximum, ktere hlasi karta, po spusteni, po probuzeni a po zmene ovladace. Vyssi limity = vetsi spotreba
+a teplo. Odskrtnutim se vrati vychozi hodnoty (i kdyz je predtim menil jiny program). Nedokumentovane funkce NVAPI.
+
 Pomocnik: Windows zkratku obycejnemu programu nepreda, kdyz je aktivni okno spravce (napr. Spravce uloh). NvTray si proto
-nastavi pomocnika se zvysenymi pravy, ktery zkratky chyta a cte teplotu CPU. Je to jeden soubor
+nastavi pomocnika se zvysenymi pravy, ktery zkratky chyta, cte teplotu CPU a nastavuje limity grafiky. Je to jeden soubor
 C:\ProgramData\NvTray\NvTrayHelper.exe a uloha NvTrayHelper, bezi jen dokud bezi NvTray. Odebrani: smazat oboji.
 Po odmitnuti dialogu ho vratis smazanim sekce [setup] v NvTray.ini.
 
@@ -62,6 +71,7 @@ Behem odpoctu dalsi PrtScr otevre listu hned.
 Alt+F1 = screenshot do slozky Obrazky (AVIF). Hry (ze seznamu, nebo celoobrazovkove a rychle vykreslujici): 4:2:0, mensi soubor; aplikace: 4:4:4, temer bezztratove.
 Jemne doladeni v NvTray.ini: [shot] game_crf=32, app_crf=4 (mensi = lepsi). Vyzaduje ffmpeg.exe s libaom.
 PrtScr = lista: snimek (obdelnik, volny tvar, okno, obrazovka) do schranky, text z obrazku (OCR Windows), video oblasti/okna/obrazovky (stop Alt+F9).
+Snimek okna ma pruhledne zaoblene rohy (PNG ve schrance) vcetne otevrenych nabidek; programy bez pruhlednosti dostanou bile rohy.
 Snimky a zaznam > Overlay na snimcich a videich: vychozi vypnuto.
 
 Klavesove zkratky: NvTray.ini, sekce [keys] (record, replay, fps, screenshot, snip).

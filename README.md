@@ -3,8 +3,11 @@
 A small portable tray utility for NVIDIA graphics cards on Windows 11. No installer: one exe and an ini file.
 
 - NVIDIA Smooth Motion and RTX Dynamic Vibrance per application
+- Maximum power, temperature and voltage limits (on by default, can be turned off in Settings)
+- Automatic GPU and memory overclocking with the OC Scanner built into the NVIDIA driver
 - AV1 recording (NVENC) and instant replay kept in RAM
 - AVIF screenshots and a PrtScr capture bar with text recognition
+- Window screenshots with transparent rounded corners, including open menus
 - FPS, GPU and CPU overlay
 - Notifications about new NVIDIA drivers, NvTray and ffmpeg
 - Czech, English, German, Polish and Slovak
