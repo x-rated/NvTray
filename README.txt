@@ -9,6 +9,9 @@ hlasi), prikon CPU chybi. Stahovany ffmpeg je x64 a bezi pres emulaci.
    Novou verzi hlida spolu s aktualizacemi; prepisuje jen kopii vedle NvTray.exe a jen po potvrzeni.
 3. Spust NvTray.exe, ikona je v trayi (klik levym i pravym).
 
+Smooth Motion a RTX Dynamic Vibrance: menu -> Pridat aplikaci, u kazde se pak zapina zvlast (intenzita a sytost).
+Barvy monitoru: menu -> Nastaveni -> Barvy monitoru (RGB 8 nebo 10 bit).
+
 Nahravani: Alt+F9 (start i stop) nebo PrtScr > video. Videa jsou v systemove slozce Videa, chyby v ffmpeg.log (vznikne, jen kdyz nejaka je).
 (nejdriv odpocet 3-2-1, prvni 3 vteriny se z videa odrezavaji)
 Behem nahravani sviti nad hrou cerveny indikator REC (ve videu videt neni).

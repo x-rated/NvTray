@@ -3,14 +3,23 @@
 A small portable tray utility for NVIDIA graphics cards on Windows 11. No installer: one exe and an ini file.
 
 - NVIDIA Smooth Motion and RTX Dynamic Vibrance per application
+- Output color depth per monitor (RGB 8 or 10 bit)
 - Maximum power, temperature and voltage limits (on by default, can be turned off in Settings)
 - Automatic GPU and memory overclocking with the OC Scanner built into the NVIDIA driver
 - AV1 recording (NVENC) and instant replay kept in RAM
-- AVIF screenshots and a PrtScr capture bar with text recognition
+- Recording of all system sound or the game only, with an optional microphone (mixed in or as a separate track)
+- AVIF screenshots and a PrtScr capture bar with text recognition, including delayed capture
 - Window screenshots with transparent rounded corners, including open menus
 - FPS, GPU and CPU overlay
 - Notifications about new NVIDIA drivers, NvTray and ffmpeg
 - Czech, English, German, Polish and Slovak
+
+## Automatic OC
+
+Settings → Automatic OC runs the driver's own OC Scanner (about 10 minutes). The result stays applied after a restart,
+unchecking the item restores the original settings. It uses undocumented NVAPI functions and has only been tested on
+an RTX 4090. The driver or computer may freeze during the test, so close games and save your work first. After
+reinstalling the NVIDIA driver the item may stay checked although the overclock is gone; uncheck it and run the test again.
 
 ## Requirements
 
