@@ -30,6 +30,7 @@
 #include <thread>
 #include <vector>
 #include "version.h"
+#undef small // Windows SDK (rpcndr.h) ma "#define small char"
 #include "sal_shim.h"
 #include "nvapi.h"
 
